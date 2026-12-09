@@ -33,7 +33,7 @@ export function ThresholdMeter() {
 export function RunCards() {
   const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
   return (
-    <div className="run-cards home-runs" id="runs">
+    <div className="run-cards home-runs">
       <a className="run-card rise" style={d(4)} href="#/unnormalised">
         <div className="run-card-head">
           <span className="label">Run A</span>

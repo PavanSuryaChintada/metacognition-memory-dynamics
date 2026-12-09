@@ -3,7 +3,7 @@ import { file } from "../data/derived";
 import { Card, Chapter, Section } from "../components/Layout";
 import { HeroArt } from "../components/HeroArt";
 import { RunCards } from "../components/RunCards";
-import { Highlights } from "../components/Highlights";
+import { Highlights, PaperLimits } from "../components/Highlights";
 import { FORCES, ForcesScrolly } from "../components/Forces";
 import { MemoryStack } from "../components/MemoryStack";
 import { Flow } from "../components/Flow";
@@ -35,16 +35,14 @@ function Hero() {
         <p className="label rise" style={d(0)}>
           A replication on real embeddings
         </p>
-        <h1 className="display rise" style={d(1)}>
-          Memory dynamics on real perception.
+        <h1 className="display hero-title rise" style={d(1)}>
+          13 Experiments That Break (and&nbsp;Fix) a Memory Dynamics Model
         </h1>
         <p className="hero-sub rise" style={d(2)}>
-          Ghosh, Jaiswal and Gupta model memory as activations that decay, spread across a similarity graph, and get reinforced by
-          replay. Their experiments use random vectors. Here the same equations run on I-JEPA embeddings of real photographs,
-          twice, with one difference in how replay scores the memories, then at the paper's own scale, at five times it, and with a second
-          solver. Beyond the paper, three tests add new memories partway through a run, and three give every memory a confidence, updated
-          by Bayes' rule from how much it is replayed.
+          Extending Ghosh, Jaiswal &amp; Gupta's replay-diffusion-decay framework with real I-JEPA ViT-H/14 embeddings. Three failure
+          modes identified, two fixes proposed, one Bayesian confidence extension.
         </p>
+        <PaperLimits />
         <div className="actions rise" style={d(3)}>
           <a className="btn btn-primary" href="#runs">
             Compare the runs
@@ -54,6 +52,10 @@ function Hero() {
           </a>
         </div>
         <Highlights />
+        <div className="log-head" id="runs">
+          <h2 className="highlights-lead">Experiment Log</h2>
+          <p className="log-sub">Every experiment, from the first softmax collapse to the N = 1,000 capacity wall.</p>
+        </div>
         <RunCards />
       </div>
     </section>

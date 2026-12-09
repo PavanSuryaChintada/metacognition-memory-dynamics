@@ -17,7 +17,7 @@ type Point = { title: string; text: ReactNode; href: string; open: string };
 
 const GROUPS: { name: string; points: Point[] }[] = [
   {
-    name: "Found in the paper's setup",
+    name: "Three failures",
     points: [
       {
         title: "Raw replay picks one memory.",
@@ -42,10 +42,21 @@ const GROUPS: { name: string; points: Point[] }[] = [
         href: "#/paper",
         open: "Run C",
       },
+      {
+        title: `${n0(CS.big)} memories: none left.`,
+        text: (
+          <>
+            None of {n0(CS.big)} stays above {CS.line}, with every δ tried. Worked out from the equation: replay's push is shared by all
+            memories, so about {Math.round(capacity(CS.delta))} fit at δ = {CS.delta}.
+          </>
+        ),
+        href: "#/paper/1000",
+        open: "Run C test 3",
+      },
     ],
   },
   {
-    name: "Fixed",
+    name: "Two fixes",
     points: [
       {
         title: "Unit-length replay.",
@@ -117,13 +128,8 @@ const GROUPS: { name: string; points: Point[] }[] = [
     name: "Still open",
     points: [
       {
-        title: `${n0(CS.big)} memories.`,
-        text: (
-          <>
-            None of {n0(CS.big)} stays above {CS.line}, with every δ tried. Worked out from the equation: replay's push is shared by all
-            memories, so about {Math.round(capacity(CS.delta))} fit at δ = {CS.delta}.
-          </>
-        ),
+        title: "Scaling.",
+        text: <>None of the δ settings tried fixes the third failure: δ/N keeps inhibition per memory steady, not the replay each memory gets.</>,
         href: "#/paper/1000",
         open: "Run C test 3",
       },
@@ -148,14 +154,41 @@ const GROUPS: { name: string; points: Point[] }[] = [
   },
 ];
 
+/** Two of the four limitations Ghosh, Jaiswal and Gupta list in their section 6.6, quoted, and how far these runs go on each. */
+export function PaperLimits() {
+  return (
+    <div className="paper-limits rise" style={d(3)}>
+      <p className="label">Two of the paper's four limitations (§6.6)</p>
+      <div className="paper-limits-grid">
+        <div>
+          <div className="limit-status">Third · Addressed for one image model</div>
+          <p>
+            “…the experiments presented in this work focus on synthetic memory patterns.” Here the memories are I-JEPA ViT-H/14
+            embeddings of real photos and CIFAR-100 images, in place of Gaussian vectors. The language-model and multimodal embeddings
+            §6.6 suggests aren't tried.
+          </p>
+        </div>
+        <div>
+          <div className="limit-status">Fourth · Partly addressed</div>
+          <p>
+            “…the graph diffusion operator used here assumes a static similarity structure.” In the three new-memory tests the graph is
+            rebuilt as memories arrive, so it grows mid-run. Edges between memories already stored don't change, so it doesn't co-evolve
+            with the dynamics.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** The findings in brief, above the run cards, each linking to the run it comes from. */
 export function Highlights() {
   return (
     <div className="highlights rise" style={d(4)}>
       <p className="label">What this found</p>
       <p className="highlights-lead">
-        On real embeddings, the paper's own settings fail in two places. Two changes fix them for up to {ps.n} memories. At{" "}
-        {n0(CS.big)} none stay, so scaling is still open.
+        On real embeddings the model fails in three places. Two changes fix the first two, for up to {ps.n} memories. At{" "}
+        {n0(CS.big)} none stay with any δ tried, so scaling is still open.
       </p>
       <div className="highlights-grid">
         {GROUPS.map((g) => (

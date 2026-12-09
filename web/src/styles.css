@@ -1521,6 +1521,62 @@ tr.win td {
   color: #fff;
 }
 
+/* Hero: the title, longer than the old one, and two of the paper's limitations */
+.hero .display.hero-title {
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  max-width: 16em;
+}
+.paper-limits {
+  position: relative;
+  max-width: 60em;
+  margin: 34px auto 0;
+  text-align: left;
+  background: var(--bg); /* keeps the hero's curves out from under the text */
+}
+.paper-limits .label {
+  margin-bottom: 12px;
+}
+.paper-limits-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gutter);
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.limit-status {
+  font-size: 14.5px;
+  font-weight: 560;
+  margin-bottom: 6px;
+}
+.paper-limits-grid p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+@media (max-width: 860px) {
+  .paper-limits-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Hero: the heading over the run cards; the nav's "Runs" link lands here */
+.log-head {
+  margin-top: clamp(3rem, 7vh, 4.5rem);
+  text-align: left;
+  scroll-margin-top: 88px;
+}
+.log-head .highlights-lead {
+  margin: 0 0 6px;
+}
+.log-sub {
+  margin: 0;
+  color: var(--muted);
+}
+.log-head + .run-cards {
+  margin-top: 24px;
+}
+
 /* Hero: the findings in brief, above the run cards */
 .highlights {
   margin-top: clamp(3rem, 7vh, 4.5rem);
