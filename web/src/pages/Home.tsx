@@ -1,4 +1,5 @@
-import { NOTEBOOKS, recorded, REPO, ten } from "../data/results";
+import { fixes, fixMemories, NOTEBOOKS, paperScale, recorded, REPO, ten } from "../data/results";
+import { CS, n0 } from "../data/checks";
 import { file } from "../data/derived";
 import { Card, Chapter, Section } from "../components/Layout";
 import { HeroArt } from "../components/HeroArt";
@@ -17,9 +18,10 @@ export function Home() {
   return (
     <>
       <Hero />
+      <DataSection />
       <ModelChapter />
       <MemoriesSection />
-      <JourneyChapter num={3} />
+      <JourneyChapter num={4} />
       <HowItRunsSection />
       <PaperSection />
       <ReproduceSection />
@@ -62,6 +64,131 @@ function Hero() {
   );
 }
 
+/** Every image set behind the results, which runs use it, and how the runs work: frozen encoder, no training. */
+function DataSection() {
+  const photoSteps = recorded.steps;
+  const cifarSteps = paperScale.setup.steps.toLocaleString("en");
+  return (
+    <Section
+      id="data"
+      label="Data and approach"
+      num={1}
+      headline="What the results are computed from."
+      lead="Every result on this site comes from one of these image sets, each image encoded once by a frozen I-JEPA. Nothing is trained."
+    >
+      <div className="grid">
+        <div className="indent stack">
+          <Card
+            label="Image sets"
+            meta="Read from each notebook's code"
+            note={`CIFAR-100 images are 32 × 32 colour photos from 100 classes, enlarged to 224 × 224 before encoding. The sets are nested: the first ${CS.ref} are also the start of the first ${n0(CS.big)}. Class names only label memories in printed tables; the model never sees them.`}
+          >
+            <div className="scroll">
+              <table className="compare">
+                <thead>
+                  <tr>
+                    <th>Images</th>
+                    <th className="num">How many</th>
+                    <th>Used in</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Unsplash photos: a beagle, a cat, a person and a French bulldog</td>
+                    <td className="num" data-label="How many">
+                      {recorded.memories.length}
+                    </td>
+                    <td data-label="Used in">
+                      <a href="#/unnormalised">Run A</a>, <a href="#/normalised">run B</a>, <a href="#/bayes">confidence test 1</a>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>The four, plus a horse, a kitten, a landscape, an armchair, a car and a puppy</td>
+                    <td className="num" data-label="How many">
+                      {ten.memories.length}
+                    </td>
+                    <td data-label="Used in">
+                      <a href="#/normalised/10">Runs A and B with ten photos</a>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      The same ten, five stored at step 0 and five added at step {fixes.setup.inject_at}. The horse is replaced: by a random
+                      vector in test 1, where its link was dead, and by a tabby cat in test 2.
+                    </td>
+                    <td className="num" data-label="How many">
+                      {fixMemories.length}
+                    </td>
+                    <td data-label="Used in">
+                      <a href="#/beyond">New-memory tests 1</a> and <a href="#/beyond/fix">2</a>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>CIFAR-100 test set, the first {CS.ref} images</td>
+                    <td className="num" data-label="How many">
+                      {CS.ref}
+                    </td>
+                    <td data-label="Used in">
+                      <a href="#/paper">Run C tests 1</a>, <a href="#/paper/tuned">2</a> and <a href="#/paper/steps">4</a>;{" "}
+                      <a href="#/beyond/delta-n">new-memory test 3</a> ({CS.inject.old} at step 0, {CS.inject.new} added at step{" "}
+                      {n0(CS.inject.at)}); <a href="#/bayes/200">confidence tests 2</a> and <a href="#/bayes/relative">3</a>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>CIFAR-100 test set, the first 500 images</td>
+                    <td className="num" data-label="How many">
+                      500
+                    </td>
+                    <td data-label="Used in">
+                      <a href="#/paper/1000">Run C test 3</a>, for its similarity and survival check
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>CIFAR-100 test set, the first {n0(CS.big)} images</td>
+                    <td className="num" data-label="How many">
+                      {n0(CS.big)}
+                    </td>
+                    <td data-label="Used in">
+                      <a href="#/paper/1000">Run C test 3</a>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </Card>
+          <Card label="Approach" meta="The same in every run, except where noted">
+            <ul className="points">
+              <li>
+                <b>Encoding.</b> Each image goes once through I-JEPA ViT-H/14 (<code>facebook/ijepa_vith14_1k</code>). Its patch outputs
+                are averaged into one vector of 1,280 numbers. Run A uses these vectors as they are; every later run scales them to length
+                1 for replay.
+              </li>
+              <li>
+                <b>No training.</b> I-JEPA is used as released and frozen: every notebook used here calls <code>model.eval()</code> and encodes
+                under <code>torch.no_grad()</code>. The memory model has no learned weights. It is the paper's equation stepped forward in
+                time, with γ, δ, η, β and p set by hand or taken from run C's sweep.
+              </li>
+              <li>
+                <b>Stepping.</b> Euler's method with h = {recorded.base_params.h} and a floor at 0: {photoSteps} steps for the photo
+                runs, {cifarSteps} for the CIFAR-100 runs. <a href="#/paper/steps">Run C test 4</a> also tries four other step sizes and
+                RK45.
+              </li>
+              <li>
+                <b>Decay rates.</b> Drawn at random from U[0.5, 1.5] in the photo runs; evenly spaced from 0.5 to 1.5 in the CIFAR-100
+                runs and in confidence test 1.
+              </li>
+              <li>
+                <b>Seed and threshold.</b> One seed, {recorded.seed}, in every run. A memory counts as left when its activation is above
+                0.001.
+              </li>
+            </ul>
+          </Card>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
 function ModelChapter() {
   return (
     <>
@@ -82,7 +209,7 @@ function ModelChapter() {
       <Section
         id="equation"
         label="Equation 2"
-        num={1}
+        num={2}
         headline="Four forces act on every memory."
         lead="Each stored memory has an activation. All four start at 1 and evolve under the paper's equation (2). Scroll to take the forces one at a time."
       >
@@ -118,7 +245,7 @@ function MemoriesSection() {
       <Section
         id="memories"
         label="The memories"
-        num={2}
+        num={3}
         headline="Four photos, four memories."
         lead="A beagle, a cat, a person and a French bulldog from Unsplash. Each is encoded once by I-JEPA and stored with its own decay rate, the same in both runs."
       />
@@ -132,7 +259,7 @@ function HowItRunsSection() {
     <Section
       id="how-it-runs"
       label="Architecture"
-      num={5}
+      num={6}
       headline="From photo to memory to result."
       lead="Encoding needs the 2.5 GB I-JEPA checkpoint once. After that the dynamics are a few hundred lines of PyTorch that run in seconds."
     >
@@ -159,7 +286,7 @@ function PaperSection() {
     <Section
       id="paper"
       label="The paper"
-      num={6}
+      num={7}
       headline="Same equations, real embeddings."
       lead="The paper proves its results for any embeddings, then illustrates them with synthetic data. Everything here that isn't about the embeddings is the same."
     >
@@ -351,7 +478,7 @@ function ReproduceSection() {
     <Section
       id="reproduce"
       label="Notebooks"
-      num={7}
+      num={8}
       headline="Every Colab run, as it ran."
       lead="Each notebook is on GitHub with its code, and all but 4,5,6.ipynb with their printed output and figures exactly as they ran in Colab. The printed output of each run used on this site is also kept word for word in results/."
     >
