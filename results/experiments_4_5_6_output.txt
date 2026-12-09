@@ -1,0 +1,156 @@
+# Printed output of notebooks/colab/4,5,6/4,5,6.ipynb (new memories test 3: delta/N with 100 + 100 CIFAR-100 images;
+# run C test 3: N = 1000; run C test 4: Euler against RK45 and five Euler step sizes), copied word for word from the
+# executed Colab run. The notebook file in the repository was saved without its output. Numbers:
+# results/experiments_4_5_6_results.json. Figures: results/figures/colab/4,5,6/.
+
+======================================================================
+LOADING I-JEPA ViT-H/14
+======================================================================
+Device: cuda
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:huggingface_hub.utils._http:Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+config.json: 100%
+ 497/497 [00:00<00:00, 40.9kB/s]
+model.safetensors: reconstructing file: 100%
+ 2.52GB / 2.52GB, 73.2MB/s
+model.safetensors: downloading bytes:
+ 2.39GB, 62.9MB/s
+Loading weights: 100%
+ 517/517 [00:00<00:00, 6458.73it/s]
+preprocessor_config.json: 100%
+ 325/325 [00:00<00:00, 26.0kB/s]
+Model loaded!
+
+
+======================================================================
+EXPERIMENT 4: δ/N SCALING VALIDATION
+======================================================================
+Encoding 200 CIFAR-100 images with I-JEPA...
+100%|██████████| 169M/169M [15:46<00:00, 179kB/s]
+  100/200 encoded (6.5 img/s, ETA: 15s)
+  200/200 encoded (6.7 img/s, ETA: 0s)
+  Done: torch.Size([200, 1280]) in 29.6s
+  Mean cosine similarity: 0.6812
+
+--- 4a: Four forgetting approaches (N_old=100, N_new=100) ---
+  Running: Original...
+    Retention=55.9%, Old alive=100/100, New alive=100/100, Old eq=0.001109, New eq=0.001109
+  Running: Mean Init...
+    Retention=55.9%, Old alive=100/100, New alive=100/100, Old eq=0.001109, New eq=0.001109
+  Running: δ/N Scaling...
+    Retention=61.0%, Old alive=100/100, New alive=100/100, Old eq=0.001208, New eq=0.001208
+  Running: δ/N + Mean Init...
+    Retention=61.0%, Old alive=100/100, New alive=100/100, Old eq=0.001208, New eq=0.001208
+  Saved: ieee_results/exp4a_forgetting_four_approaches.png
+  Saved: ieee_results/exp4b_retention_comparison.png
+  Saved: ieee_results/exp4c_before_after_distribution.png
+
+--- 4d: δ/N scaling across different N (validation of Eq. 11) ---
+  N=50, delta_mode=fixed...
+    Ret=58.0%, Old alive=25/25
+  N=50, delta_mode=scaled...
+    Ret=59.5%, Old alive=25/25
+  N=100, delta_mode=fixed...
+    Ret=57.4%, Old alive=50/50
+  N=100, delta_mode=scaled...
+    Ret=60.1%, Old alive=50/50
+  N=150, delta_mode=fixed...
+    Ret=56.6%, Old alive=75/75
+  N=150, delta_mode=scaled...
+    Ret=60.5%, Old alive=75/75
+  N=200, delta_mode=fixed...
+    Ret=55.9%, Old alive=100/100
+  N=200, delta_mode=scaled...
+    Ret=61.0%, Old alive=100/100
+  Saved: ieee_results/exp4d_delta_n_scaling_vs_N.png
+  Saved: ieee_results/exp4e_old_new_equilibrium.png
+
+======================================================================
+EXPERIMENT 5: N=1000 SCALING TEST
+======================================================================
+Encoding 1000 CIFAR-100 images with I-JEPA...
+  100/1000 encoded (7.8 img/s, ETA: 115s)
+  200/1000 encoded (7.5 img/s, ETA: 107s)
+  300/1000 encoded (7.3 img/s, ETA: 95s)
+  400/1000 encoded (7.4 img/s, ETA: 81s)
+  500/1000 encoded (7.5 img/s, ETA: 67s)
+  600/1000 encoded (7.6 img/s, ETA: 53s)
+  700/1000 encoded (7.6 img/s, ETA: 39s)
+  800/1000 encoded (7.7 img/s, ETA: 26s)
+  900/1000 encoded (7.7 img/s, ETA: 13s)
+  1000/1000 encoded (7.6 img/s, ETA: 0s)
+  Done: torch.Size([1000, 1280]) in 130.8s
+  Mean cosine similarity: 0.6859
+
+Mean cosine (N=200): 0.6812
+Mean cosine (N=1000): 0.6859
+
+--- 5a: Paper params (γ=0.2, δ=0.1) on N=1000 ---
+  Alive: 0/1000, ρ=nan
+
+--- 5b: Tuned params (γ=0.05, δ=0.001) on N=1000 ---
+  Alive: 0/1000, ρ=-0.9744
+
+--- 5c: δ/N scaling (δ₀=0.001, N_ref=200) on N=1000 ---
+  Alive: 0/1000, ρ=-0.9744
+  Saved: ieee_results/exp5a_n1000_activation_curves.png
+  Saved: ieee_results/exp5b_n_scaling_survivors_rho.png
+  Saved: ieee_results/exp5c_n1000_final_distribution.png
+
+--- 5d: Cosine similarity vs N ---
+Encoding 500 CIFAR-100 images with I-JEPA...
+  100/500 encoded (7.8 img/s, ETA: 51s)
+  200/500 encoded (7.6 img/s, ETA: 40s)
+  300/500 encoded (7.5 img/s, ETA: 27s)
+  400/500 encoded (7.6 img/s, ETA: 13s)
+  500/500 encoded (7.6 img/s, ETA: 0s)
+  Done: torch.Size([500, 1280]) in 65.7s
+  Mean cosine similarity: 0.6862
+  N=200: 0.6812, N=500: 0.6862, N=1000: 0.6859
+  Saved: ieee_results/exp5d_cosine_survival_vs_N.png
+
+======================================================================
+EXPERIMENT 6: RK45 vs EULER INTEGRATION COMPARISON
+======================================================================
+
+--- 6a: Euler vs RK45 at N=200, tuned params ---
+  Euler: Alive=200/200, ρ=-0.9869
+  RK45:  Alive=0/200, ρ=-0.9925
+  RK45 function evaluations: 111422
+  Saved: ieee_results/exp6a_euler_vs_rk45_curves.png
+  Saved: ieee_results/exp6b_euler_rk45_final_comparison.png
+  Saved: ieee_results/exp6c_trajectory_difference_over_time.png
+
+--- 6b: Euler step-size sensitivity ---
+  dt=0.1: Alive=200/200, ρ=-0.9975, max=0.001446
+  dt=0.05: Alive=200/200, ρ=-0.9934, max=0.001304
+  dt=0.01: Alive=200/200, ρ=-0.9869, max=0.001182
+  dt=0.005: Alive=200/200, ρ=-0.9803, max=0.001170
+  dt=0.001: Alive=79/200, ρ=-0.9928, max=0.001055
+  Saved: ieee_results/exp6d_dt_sensitivity.png
+
+======================================================================
+SUMMARY OF ALL EXPERIMENTS
+======================================================================
+
+--- Experiment 4: δ/N Scaling ---
+Approach              Retention  Old Alive  New Alive     Old Eq     New Eq
+----------------------------------------------------------------------
+Original                  55.9%        100        100   0.001109   0.001109
+Mean Init                 55.9%        100        100   0.001109   0.001109
+δ/N Scaling               61.0%        100        100   0.001208   0.001208
+δ/N + Mean Init           61.0%        100        100   0.001208   0.001208
+
+--- Experiment 5: N=1000 ---
+Config                         Alive          ρ      Max a
+-------------------------------------------------------
+Paper (γ=0.2,δ=0.1)              0/1000        nan   0.000000
+Tuned (γ=0.05,δ=0.001)           0/1000    -0.9744   0.000137
+δ/N scaled                       0/1000    -0.9744   0.000223
+
+--- Experiment 6: Integration ---
+Method                         Alive          ρ      Max a
+-------------------------------------------------------
+Euler (dt=0.01)                200/200    -0.9869   0.001182
+RK45 (adaptive)                  0/200    -0.9925   0.000886
+RMSE between methods: 0.000278
