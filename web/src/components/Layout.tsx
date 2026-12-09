@@ -135,7 +135,7 @@ export function Card({
   delay?: number;
 }) {
   return (
-    <figure className={`card ${className}`} style={{ margin: 0, "--d": delay } as CSSProperties} data-reveal>
+    <figure className={`card ${className}`} style={{ "--d": delay } as CSSProperties} data-reveal>
       <div className="card-head">
         <div>
           <div className="label">{label}</div>

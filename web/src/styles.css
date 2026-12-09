@@ -308,7 +308,9 @@ p {
 }
 
 /* Cards */
+/* margin 0 lives here, not inline, so .stack's gap below can still space cards apart */
 .card {
+  margin: 0;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
@@ -371,7 +373,6 @@ details.numbers .scroll {
 
 /* Figure 1: outcome */
 .outcome-card {
-  margin-top: clamp(3rem, 7vh, 4.5rem);
   text-align: left;
   position: relative;
   background: #fcfcfc;
