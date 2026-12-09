@@ -1521,6 +1521,53 @@ tr.win td {
   color: #fff;
 }
 
+/* Hero: the findings in brief, above the run cards */
+.highlights {
+  margin-top: clamp(3rem, 7vh, 4.5rem);
+  text-align: left;
+}
+.highlights-lead {
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  max-width: 34em;
+  margin: 12px 0 28px;
+  text-wrap: balance;
+}
+.highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gutter);
+}
+.highlights .label {
+  margin-bottom: 12px;
+}
+.highlights .points li {
+  padding: 12px 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.hl-open {
+  font-weight: 560;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.hl-open:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 1080px) {
+  .highlights-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .highlights-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Hero: the two run cards */
 .run-cards {
   margin-top: clamp(3rem, 7vh, 4.5rem);

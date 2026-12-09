@@ -3,6 +3,7 @@ import { file } from "../data/derived";
 import { Card, Chapter, Section } from "../components/Layout";
 import { HeroArt } from "../components/HeroArt";
 import { RunCards } from "../components/RunCards";
+import { Highlights } from "../components/Highlights";
 import { FORCES, ForcesScrolly } from "../components/Forces";
 import { MemoryStack } from "../components/MemoryStack";
 import { Flow } from "../components/Flow";
@@ -52,6 +53,7 @@ function Hero() {
             View the code <span aria-hidden="true">→</span>
           </a>
         </div>
+        <Highlights />
         <RunCards />
       </div>
     </section>
