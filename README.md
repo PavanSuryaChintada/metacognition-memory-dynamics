@@ -303,7 +303,7 @@ Every run above stores all of its memories at step 0. [`notebooks/colab/normalis
   - Starting at the mean keeps 21.3%, so the loss that remains is no bigger than ordinary decay. It isn't shown to be a capacity limit.
 - **Not tested:**
   - a run with no new memories at all;
-  - scaling δ as δ/N;
+  - scaling δ as δ/N (run later with 100 + 100 CIFAR-100 images, §14.1);
   - boosting old memories' replay (the notebook's header lists it, but it isn't run);
   - other seeds.
 
@@ -497,6 +497,141 @@ Most confident, all 1.0000: maple tree (α 1.013), whale (1.374), pickup truck (
   - other seeds;
   - any measure of accuracy: confidence here only counts replay.
 
+### 14. Three more tests in one notebook (twelfth Colab run)
+
+[`notebooks/colab/4,5,6/4,5,6.ipynb`](notebooks/colab/4,5,6/4,5,6.ipynb) runs three tests in one go. The notebook names them experiments 4, 5 and 6; here and on the website they are:
+
+- **New memories, test 3 (§14.1):** δ/N with 100 + 100 CIFAR-100 images (notebook experiment 4).
+- **Run C, test 3 (§14.2):** 1,000 memories (notebook experiment 5).
+- **Run C, test 4 (§14.3):** Euler against RK45, and Euler at five step sizes (notebook experiment 6).
+
+The notebook file was saved without its output, so the run's record is kept in `results/`:
+
+- **Printed output:** [`results/experiments_4_5_6_output.txt`](results/experiments_4_5_6_output.txt), copied word for word from the Colab run.
+- **Numbers:** [`results/experiments_4_5_6_results.json`](results/experiments_4_5_6_results.json), kept as the run wrote it. It contains a bare `NaN` (the ρ of §14.2's paper setting), which isn't valid JSON, so read it with a parser that accepts `NaN`, such as Python's `json`.
+- **Figures:** the run's 13 figures in [`results/figures/colab/4,5,6/`](results/figures/colab/4,5,6/).
+- **Settings:** neither file records them, so the settings below are read from the notebook's code.
+
+**Data and approach.**
+
+- **Data:** the first N images of the CIFAR-100 test set, in order (N = 200, 500 or 1,000). They are 32 × 32 photos from 100 classes, each enlarged to 224 × 224. The class labels aren't used. The first 200 are run C's images.
+- **Embeddings:** each image goes once through I-JEPA ViT-H/14 (`facebook/ijepa_vith14_1k`). The 256 patch outputs are averaged into 1,280 numbers, then scaled to length 1.
+- **No training.** I-JEPA is used as released and frozen (`model.eval()`, `torch.no_grad()`). The memory model has no learned weights: it is the paper's equation stepped forward in time, with its parameters set by hand or taken from §10's sweep.
+- **Compute:** encoding ran on a Colab GPU (`Device: cuda`). It took 29.6 s for 200 images, 65.7 s for 500 and 130.8 s for 1,000.
+- **Shared settings:** decay rates evenly spaced from 0.5 to 1.5; η = 0.8, β = 3, p = 0.3, seed 42; 3,000 Euler steps of h = 0.01; "alive" means above 0.001 at the last step.
+- **ρ** is Spearman's, between decay rate and final activation. The notebook prints it negative (faster decay, lower activation); below it is given without the sign, as in §9 and §10.
+
+Lines marked *worked out* come from the paper's equation summed over all memories (§9). They are not runs.
+
+#### 14.1 New memories, test 3: δ/N with 100 + 100 images
+
+§7 and §8 at run C's scale. The first 100 of run C's 200 images are stored at step 0 and the other 100 are added at step 1,000. The run then goes on to step 3,000, with γ = 0.05 and δ = 0.001 (§10's best setting). Four arms cross two choices:
+
+- **Where the new memories start:** at 1, or at the old memories' mean at step 1,000.
+- **Whether δ is scaled when they arrive.** In this notebook δ/N multiplies δ by N_old / N, so δ stays 0.001 until step 1,000 and is 0.0005 after it.
+
+The seed is reset before each arm, so steps 0 to 999 are the same run in all four, and replay fires at the same steps throughout. "Old activation kept" is the old memories' summed activation at step 3,000 as a share of their sum at step 1,000, as the notebook computes it.
+
+![The four arms](results/figures/colab/4,5,6/exp4a_forgetting_four_approaches.png)
+
+| Arm (printed as) | Old activation kept | Old above 0.001 | New above 0.001 | Old mean at step 3,000 | New mean at step 3,000 |
+|---|---|---|---|---|---|
+| Start at 1 (`Original`) | 55.95% | 100 of 100 | 100 of 100 | 0.001109 | 0.001109 |
+| Start at the mean (`Mean Init`) | 55.95% | 100 of 100 | 100 of 100 | 0.001109 | 0.001109 |
+| δ/N (`δ/N Scaling`) | 60.96% | 100 of 100 | 100 of 100 | 0.001208 | 0.001208 |
+| δ/N, start at the mean (`δ/N + Mean Init`) | 60.96% | 100 of 100 | 100 of 100 | 0.001208 | 0.001208 |
+
+- **δ/N keeps 61.0% of the old activation, against 55.9% with fixed δ.** No memory, old or new, drops below 0.001 in any arm, and old and new end at the same mean.
+- **Why, worked out.** With fixed δ, doubling N from 100 to 200 doubles δN from 0.1 to 0.2. δ/N keeps it at 0.1. The total settles near ηp / (mean α + δN), and both arms keep the same old sum at step 1,000. So the ratio of what they keep should be (1 + δN) / (1 + δN/2) = 1.2 / 1.1 = 1.0909. Measured: 60.96 / 55.95 = 1.0896.
+- **The levels sit about 11% above that formula, as in §10:** 0.001109 against 0.001000 with fixed δ, and 0.001208 against 0.001091 with δ/N. The gain is their ratio, and that matches.
+- **Where new memories start makes no difference 2,000 steps later.** The old mean at step 3,000 is the same in both fixed-δ arms to every digit the JSON saves. What they keep differs by 0.000006 percentage points (55.946630% against 55.946624%). §8 measured 250 steps after its injection, and there starting at the mean did matter (21.3% against 14.6%). The two tests use different images, N, δ and measuring times, so their percentages aren't comparable.
+- **The same test at four sizes**, half old and half new, new memories starting at the mean:
+
+  | N | Old + new | Kept, fixed δ | Kept, δ/N | Measured gain | Worked-out gain |
+  |---|---|---|---|---|---|
+  | 50 | 25 + 25 | 58.05% | 59.48% | 1.0248 | 1.0244 |
+  | 100 | 50 + 50 | 57.35% | 60.08% | 1.0475 | 1.0476 |
+  | 150 | 75 + 75 | 56.61% | 60.52% | 1.0691 | 1.0698 |
+  | 200 | 100 + 100 | 55.95% | 60.96% | 1.0896 | 1.0909 |
+
+  Fixed δ keeps less as N grows; δ/N keeps more. The measured gain matches (1 + δN) / (1 + δN/2) to within 0.12% at every size. Every old memory stays above 0.001.
+
+![Old activation kept](results/figures/colab/4,5,6/exp4b_retention_comparison.png)
+
+![Old memories before and after](results/figures/colab/4,5,6/exp4c_before_after_distribution.png)
+
+![Kept against N](results/figures/colab/4,5,6/exp4d_delta_n_scaling_vs_N.png)
+
+![Old and new levels against N](results/figures/colab/4,5,6/exp4e_old_new_equilibrium.png)
+
+The notebook labels the means at step 3,000 "equilibria" in exp4e; they are the means at the last step.
+
+- **Not shown:**
+  - how much of the old memories' loss the new ones cause, since no arm leaves them out;
+  - that δ/N keeps memories at larger N: at N = 1,000 it keeps none (§14.2);
+  - that the counts are safe: the means sit 11% and 21% above the line, and §14.3 finds counts this close to it change with the solver's step;
+  - anything statistical: one seed.
+
+#### 14.2 Run C, test 3: 1,000 memories
+
+The first 1,000 CIFAR-100 test images, encoded the same way as run C's 200 (which are the first 200 of them), with three settings:
+
+| Setting | γ | δ | δN | Above 0.001 at step 3,000 | ρ | Highest activation (printed) |
+|---|---|---|---|---|---|---|
+| The paper's | 0.2 | 0.1 | 100 | 0 of 1,000 | not defined (`nan`) | 0.000000 |
+| §10's best | 0.05 | 0.001 | 1 | 0 of 1,000 | 0.9744 | 0.000137 |
+| δ/N from N = 200 | 0.05 | 0.001 × 200 / 1,000 = 0.0002 | 0.2 | 0 of 1,000 | 0.9744 | 0.000223 |
+
+![1,000 memories, activation curves](results/figures/colab/4,5,6/exp5a_n1000_activation_curves.png)
+
+- **None of the 1,000 stays above 0.001 with any setting.** With the paper's setting every memory ends at the same value (printed highest 0.000000), so ρ isn't defined and the notebook prints `nan`. With the other two, the order still follows decay rate.
+- **The images are as alike as run C's.** The mean cosine similarity over all pairs of different images is 0.6812 for 200 images, 0.6862 for 500 and 0.6859 for 1,000.
+- **Why, worked out.** Replay adds ηp = 0.24 to the total, and every memory shares it. The average per memory is ηp / (N (mean α + δN)):
+  - At N = 1,000 that is 0.00024 each even with no inhibition (δ = 0), and 0.0002 with δ/N.
+  - Setting it to 0.001 gives the most memories that fit on average: N (1 + δN) = 240. That is 44.2 with the paper's δ = 0.1, 200 with δ = 0.001, 200 with δN held at 0.2, and 240 with δ = 0.
+  - For 1,000 memories to average 0.001, ηp would have to be about 101 with δ = 0.1, 2.0 with δ = 0.001, 1.2 with δN = 0.2, and 1.0 with δ = 0.
+  - δ/N keeps inhibition per memory where it was at N = 200, but the replay budget doesn't grow with N.
+
+![Survivors and ρ against N](results/figures/colab/4,5,6/exp5b_n_scaling_survivors_rho.png)
+
+![Final activations at N = 1,000](results/figures/colab/4,5,6/exp5c_n1000_final_distribution.png)
+
+![Cosine similarity and survival against N](results/figures/colab/4,5,6/exp5d_cosine_survival_vs_N.png)
+
+exp5d also shows §10's setting at N = 500: 0% survive. That count is in this figure only; the JSON doesn't record it.
+
+- **Not run:** a larger η or p at N = 1,000; any N between 500 and 1,000, or between 200 and 500; other seeds.
+
+#### 14.3 Run C, test 4: Euler against RK45, and the step size
+
+§10's best run (200 images, γ = 0.05, δ = 0.001) over the same 30 units of time, solved two ways:
+
+- **Euler,** as in every other run in this repository (all their JSON files record h = 0.01), and also at h = 0.1, 0.05, 0.005 and 0.001. Each runs 30 / h steps with the floor at 0.
+- **RK45,** SciPy's adaptive `solve_ivp` (rtol 1e-6, atol 1e-9, max_step 0.1), 111,422 function evaluations. Replay is drawn from NumPy's `RandomState(42 + int(t / 0.01))` and held for each 0.01 slot. That is a different random stream from Euler's `torch.rand`, so the two runs don't replay at the same moments.
+
+| Solver | Steps | Above 0.001 | ρ | Highest activation (printed) |
+|---|---|---|---|---|
+| Euler, h = 0.1 | 300 | 200 | 0.9975 | 0.001446 |
+| Euler, h = 0.05 | 600 | 200 | 0.9934 | 0.001304 |
+| Euler, h = 0.01 | 3,000 | 200 | 0.9869 | 0.001182 |
+| Euler, h = 0.005 | 6,000 | 200 | 0.9803 | 0.001170 |
+| Euler, h = 0.001 | 30,000 | 79 | 0.9928 | 0.001055 |
+| RK45, adaptive | 111,422 evaluations | 0 | 0.9925 | 0.000886 |
+
+![Euler against RK45](results/figures/colab/4,5,6/exp6a_euler_vs_rk45_curves.png)
+
+![Final activations, Euler against RK45](results/figures/colab/4,5,6/exp6b_euler_rk45_final_comparison.png)
+
+![Difference over time](results/figures/colab/4,5,6/exp6c_trajectory_difference_over_time.png)
+
+![Step-size sensitivity](results/figures/colab/4,5,6/exp6d_dt_sensitivity.png)
+
+- **Euler at h = 0.01 repeats §10's cell exactly:** 200 of 200, ρ 0.9869, highest 0.001182.
+- **The count depends on the solver:** 79 of 200 at h = 0.001, and 0 with RK45. The two solvers' final activations differ by 0.000278 (root mean square), at most 0.000298, about the same for every memory.
+- **The order doesn't:** ρ is between 0.980 and 0.997 in every run.
+- **Why:** §10 worked out that at δ = 0.001 the average memory sits right on the 0.001 line, 0.24 / (1 + 0.2) / 200 = 0.001. Euler's highest at h = 0.01 is 0.001182, so a shift of about 0.0003, the gap between the solvers, moves all 200 across the line together. Which count is right isn't settled, since the two solvers also drew replay differently.
+- **Not run:** RK45 with Euler's replay draws; other seeds.
+
 ## Comparison with the paper
 
 The paper's experiments (section 5.1) and this run share every parameter except the embeddings.
@@ -621,6 +756,8 @@ Every run stays inside its bound. "Runaway" is replay-dominated but bounded, whi
 │       │   ├── baysian_4_mem.ipynb              # confidence, test 1: Bayes' rule, 4 photos
 │       │   ├── baysian_200_mem.ipynb            # confidence, test 2: Bayes' rule, 200 images
 │       │   └── baysian 200 fixed.ipynb          # confidence, test 3: relative evidence
+│       ├── 4,5,6/
+│       │   └── 4,5,6.ipynb                      # δ/N with 100 + 100, N = 1,000, Euler vs RK45 (saved without output)
 │       ├── _facebook_ijepa_vith14_1k.ipynb      # I-JEPA encoder check
 │       └── facebook_vjepa2_vitl_fpc64_256.ipynb # V-JEPA 2 trial, not used
 ├── results/                   # recorded output of every run used
@@ -642,10 +779,11 @@ Every run stays inside its bound. "Runaway" is replay-dominated but bounded, whi
 │   │       │   ├── paper_scale.png              # run C, test 1
 │   │       │   ├── paper_tuned_sweep.png        # run C, test 2
 │   │       │   └── paper_tuned_comparison.png   # run C, test 2
-│   │       └── baysian/
-│   │           ├── baysian 4 mem.png            # confidence, test 1
-│   │           ├── baysian 200 mem.png          # confidence, test 2
-│   │           └── baysian 200 fixed.png        # confidence, test 3
+│   │       ├── baysian/
+│   │       │   ├── baysian 4 mem.png            # confidence, test 1
+│   │       │   ├── baysian 200 mem.png          # confidence, test 2
+│   │       │   └── baysian 200 fixed.png        # confidence, test 3
+│   │       └── 4,5,6/                           # 13 figures: exp4a–e (δ/N), exp5a–d (N = 1,000), exp6a–d (RK45)
 │   ├── metrics.json
 │   ├── notebook_output.txt    # printed output, verbatim
 │   ├── replay_tracking.json   # numbers from the replay-tracking run
@@ -667,7 +805,9 @@ Every run stays inside its bound. "Runaway" is replay-dominated but bounded, whi
 │   ├── bayesian_200.json                   # numbers from confidence, test 2
 │   ├── bayesian_200_output.txt             # its printed output, verbatim
 │   ├── bayesian_200_fixed.json             # numbers from confidence, test 3
-│   └── bayesian_200_fixed_output.txt       # its printed output, verbatim
+│   ├── bayesian_200_fixed_output.txt       # its printed output, verbatim
+│   ├── experiments_4_5_6_results.json      # numbers from the 4,5,6 notebook (contains NaN)
+│   └── experiments_4_5_6_output.txt        # its printed output, verbatim
 ├── web/                       # website: Vite + React + TypeScript
 │   ├── src/                   # pages, components, styles
 │   └── public/memories/       # thumbnails of the photos
@@ -676,7 +816,7 @@ Every run stays inside its bound. "Runaway" is replay-dominated but bounded, whi
 
 ## Colab notebooks
 
-Every run was executed in Google Colab. The notebooks are kept with their code and outputs exactly as they ran, so GitHub shows each one with its printed output and figures.
+Every run was executed in Google Colab. The notebooks are kept with their code and outputs exactly as they ran, so GitHub shows each one with its printed output and figures. The one exception is `4,5,6.ipynb`, which was saved without its output; its printed output and figures are in `results/` (§14).
 
 | Notebook | What it runs | Used in |
 |---|---|---|
@@ -691,6 +831,7 @@ Every run was executed in Google Colab. The notebooks are kept with their code a
 | [`notebooks/colab/baysian approach/baysian_4_mem.ipynb`](notebooks/colab/baysian%20approach/baysian_4_mem.ipynb) | Bayesian confidence, test 1: the four photos, standard against a confidence per memory updated by Bayes' rule | Results §11 |
 | [`notebooks/colab/baysian approach/baysian_200_mem.ipynb`](notebooks/colab/baysian%20approach/baysian_200_mem.ipynb) | Bayesian confidence, test 2: the same rule on run C's 200 images, γ = 0.05, δ = 0.001 | Results §12 |
 | [`notebooks/colab/baysian approach/baysian 200 fixed.ipynb`](notebooks/colab/baysian%20approach/baysian%20200%20fixed.ipynb) | Bayesian confidence, test 3: confidence from evidence relative to the average replay | Results §13 |
+| [`notebooks/colab/4,5,6/4,5,6.ipynb`](notebooks/colab/4,5,6/4,5,6.ipynb) | Three tests: δ/N with 100 + 100 CIFAR-100 images, 1,000 memories, and Euler against RK45 with five step sizes. Saved without its output | Results §14 |
 | [`notebooks/colab/_facebook_ijepa_vith14_1k.ipynb`](notebooks/colab/_facebook_ijepa_vith14_1k.ipynb) | Encoder check: cosine similarity of a dog photo with a cat (0.3244) and with another dog (0.3804) | Not used |
 | [`notebooks/colab/facebook_vjepa2_vitl_fpc64_256.ipynb`](notebooks/colab/facebook_vjepa2_vitl_fpc64_256.ipynb) | V-JEPA 2 video trial: gets an embedding of shape [1, 8192, 1024], then the classification step stops with `OSError` because the model id `facebook/vjepa2-vitl-fpc64-256-ssv2` isn't on Hugging Face | Not used |
 
@@ -726,9 +867,9 @@ Other flags:
 
 ## Website
 
-[`web/`](web/) is the website for everything above. The overview page shows what stays the same in every run: the model, the memories, the architecture and the paper's setup. A research-journey section tells the runs as eight steps (what was tried, what happened, why) in a pinned scroll, with a summary table after it. Its hero holds five cards: unnormalised replay, normalised replay, the paper's scale (which opens two test cards), new memories added mid-run (which also opens two), and Bayesian confidence (which opens three), and each opens a page with that run's explanation and every recorded result. The normalised-replay page has two experiment cards: 4 memories and 10 memories. Every page links the Colab notebook its numbers come from.
+[`web/`](web/) is the website for everything above. The overview page shows what stays the same in every run: the model, the memories, the architecture and the paper's setup. A research-journey section tells the runs as eleven steps (what was tried, what happened, why) in a pinned scroll, with a summary table after it. Its hero holds five cards: unnormalised replay, normalised replay, the paper's scale (which opens four test cards), new memories added mid-run (which opens three), and Bayesian confidence (which opens three), and each opens a page with that run's explanation and every recorded result. The pages for §14's tests also say what data was used and how: CIFAR-100 test images, a frozen I-JEPA, and no training. Numbers worked out from the equation rather than run are labelled as such. The normalised-replay page has two experiment cards: 4 memories and 10 memories. Every page links the Colab notebook its numbers come from.
 
-- **No copied numbers.** It imports the JSON files and Colab figures straight from `results/`, so the pages always show the recorded runs.
+- **No copied numbers.** It imports the JSON files, printed output and Colab figures straight from `results/`, so the pages always show the recorded runs. Settings the files don't record are read from the notebooks' code.
 - **Built with** Vite, React and TypeScript. The charts are hand-written SVG and the maths uses KaTeX. There are no other runtime dependencies.
 
 Run it locally:
