@@ -24,7 +24,25 @@ import bayes200Run from "../../../results/bayesian_200.json";
 import bayes200Figure from "../../../results/figures/colab/baysian/baysian 200 mem.png";
 import bayesRelativeRun from "../../../results/bayesian_200_fixed.json";
 import bayesRelativeFigure from "../../../results/figures/colab/baysian/baysian 200 fixed.png";
+// The notebook wrote this file with json.dump, which writes NaN for an undefined ρ. That isn't JSON, so the
+// file is read as text and NaN read as null; the file itself is kept exactly as the run wrote it.
+import checksText from "../../../results/experiments_4_5_6_results.json?raw";
+import checksOutputText from "../../../results/experiments_4_5_6_output.txt?raw";
+import exp4a from "../../../results/figures/colab/4,5,6/exp4a_forgetting_four_approaches.png";
+import exp4b from "../../../results/figures/colab/4,5,6/exp4b_retention_comparison.png";
+import exp4c from "../../../results/figures/colab/4,5,6/exp4c_before_after_distribution.png";
+import exp4d from "../../../results/figures/colab/4,5,6/exp4d_delta_n_scaling_vs_N.png";
+import exp4e from "../../../results/figures/colab/4,5,6/exp4e_old_new_equilibrium.png";
+import exp5a from "../../../results/figures/colab/4,5,6/exp5a_n1000_activation_curves.png";
+import exp5b from "../../../results/figures/colab/4,5,6/exp5b_n_scaling_survivors_rho.png";
+import exp5c from "../../../results/figures/colab/4,5,6/exp5c_n1000_final_distribution.png";
+import exp5d from "../../../results/figures/colab/4,5,6/exp5d_cosine_survival_vs_N.png";
+import exp6a from "../../../results/figures/colab/4,5,6/exp6a_euler_vs_rk45_curves.png";
+import exp6b from "../../../results/figures/colab/4,5,6/exp6b_euler_rk45_final_comparison.png";
+import exp6c from "../../../results/figures/colab/4,5,6/exp6c_trajectory_difference_over_time.png";
+import exp6d from "../../../results/figures/colab/4,5,6/exp6d_dt_sensitivity.png";
 import type {
+  ScaleChecks,
   Bayes200,
   BayesFour,
   BayesRelative,
@@ -59,6 +77,12 @@ export const bayesFour = bayesFourRun as BayesFour;
 export const bayes200 = bayes200Run as Bayes200;
 /** Bayesian confidence, test 3: confidence from relative evidence, on the same 200 images. */
 export const bayesRelative = bayesRelativeRun as BayesRelative;
+/** New memories test 3 and run C tests 3 and 4, from one notebook: δ/N with new memories, N = 1000, Euler against RK45. */
+export const checks = JSON.parse(checksText.replace(/\bNaN\b/g, "null")) as ScaleChecks;
+/** The same run's printed output, word for word. A few numbers are only printed, not saved to the JSON. */
+export const checksOutput = checksOutputText;
+/** The 13 figures that notebook saved, by its own names. */
+export const checkFigures = { exp4a, exp4b, exp4c, exp4d, exp4e, exp5a, exp5b, exp5c, exp5d, exp6a, exp6b, exp6c, exp6d };
 export const figures = {
   demo: demoFigure,
   sweepA: sweepAFigure,
@@ -151,6 +175,7 @@ export const NOTEBOOKS = {
   bayesFour: nb("colab/baysian approach/baysian_4_mem.ipynb"),
   bayes200: nb("colab/baysian approach/baysian_200_mem.ipynb"),
   bayesRelative: nb("colab/baysian approach/baysian 200 fixed.ipynb"),
+  scaleChecks: nb("colab/4,5,6/4,5,6.ipynb"),
   ijepaSample: nb("colab/_facebook_ijepa_vith14_1k.ipynb"),
   vjepaSample: nb("colab/facebook_vjepa2_vitl_fpc64_256.ipynb"),
 };

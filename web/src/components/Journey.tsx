@@ -20,6 +20,24 @@ import { ThresholdMeter } from "./RunCards";
 import { RetentionBars, Timeline } from "../pages/BeyondPaper";
 import { CONFIDENCE_RANGES, ConfidenceRanges, neg } from "../pages/RunBayes";
 import { Card, Chapter, Section } from "./Layout";
+import { DeltaNBars, ScaleBars, StepBars } from "./Bars";
+import {
+  CS,
+  etaP,
+  euler,
+  fewestEuler,
+  keptFixed,
+  keptScaled,
+  levelEach,
+  pct,
+  rho,
+  rhoRange6,
+  rk45,
+  SCALING,
+  SETTINGS5,
+  solverGap,
+  worstGainGap,
+} from "../data/checks";
 
 /* ------------------------------------------------------------ numbers, all from the recorded runs */
 
@@ -70,8 +88,8 @@ type Step = {
 const PHASES = [
   { name: "Replay", from: 0 },
   { name: "Scale", from: 2 },
-  { name: "New memories", from: 4 },
-  { name: "Confidence", from: 6 },
+  { name: "New memories", from: 6 },
+  { name: "Confidence", from: 9 },
 ];
 
 export const STEPS: Step[] = [
@@ -180,6 +198,66 @@ export const STEPS: Step[] = [
     open: "Open the sweep",
   },
   {
+    key: "n1000",
+    short: "1,000 memories",
+    run: "Run C · test 3",
+    title: "Five times the memories, and none left.",
+    tried: (
+      <>
+        The first {CS.big.toLocaleString("en")} CIFAR-100 test images, with the paper's γ and δ, test 2's γ = {CS.gamma} and δ ={" "}
+        {CS.delta}, and δ scaled to {(CS.delta * CS.ref) / CS.big} so that δN stays {CS.delta * CS.ref}.
+      </>
+    ),
+    found: (
+      <>
+        0 of {CS.big.toLocaleString("en")} above {CS.line} with all three. With δ = {CS.delta} and with δ/N the order still follows decay
+        rate, ρ = {rho(SETTINGS5[1].r.rho)}.
+      </>
+    ),
+    why: (
+      <>
+        Replay adds ηp = {etaP.toFixed(2)} to the total, shared by every memory. Worked out from the equation, even with no inhibition that
+        is {levelEach(CS.big, 0).toFixed(5)} each at N = 1,000, and about 200 memories fit at δ = {CS.delta}. δ/N keeps inhibition per
+        memory steady, not replay.
+      </>
+    ),
+    stat: `0 of ${CS.big.toLocaleString("en")}`,
+    statSub: "with the paper's δ, test 2's δ and δ/N",
+    visual: <ScaleBars />,
+    href: "#/paper/1000",
+    open: "Open test 3",
+  },
+  {
+    key: "solver",
+    short: "Step size",
+    run: "Run C · test 4",
+    title: `${best.alive} of ${ps.n} depends on the step size.`,
+    tried: (
+      <>
+        Test 2's best run again, γ = {CS.gamma} and δ = {CS.delta}, solved with RK45 and with Euler at five step sizes over the same{" "}
+        {CS.time} units of time.
+      </>
+    ),
+    found: (
+      <>
+        Euler at h = {CS.h} repeats test 2 exactly, {euler.alive} of {ps.n}. At h = {fewestEuler.label}, {fewestEuler.alive}; with RK45,{" "}
+        {rk45.alive}. Every run keeps the decay order, ρ {rhoRange6[0].toFixed(3)} to {rhoRange6[1].toFixed(3)}.
+      </>
+    ),
+    why: (
+      <>
+        The average memory sits on the {CS.line} line, so a shift of about {solverGap.max.toFixed(4)}, the gap between the two solvers,
+        moves all {ps.n} across it together. The order holds; the
+        count doesn't. Each run also drew replay differently, so which count is right isn't settled.
+      </>
+    ),
+    stat: `${fewestEuler.alive} of ${ps.n}`,
+    statSub: `at h = ${fewestEuler.label}; ${rk45.alive} with RK45`,
+    visual: <StepBars />,
+    href: "#/paper/steps",
+    open: "Open test 4",
+  },
+  {
     key: "midrun",
     short: "Mid-run memories",
     run: "Beyond the paper · test 1",
@@ -230,7 +308,7 @@ export const STEPS: Step[] = [
       <>
         Starting at the mean adds less to the sum inhibition presses with. Decay alone would keep {pct1(decayRange[0])} to{" "}
         {pct1(decayRange[1])} over the same steps, so the loss that's left is within ordinary decay. Scaling δ with the number of
-        memories is the next fix to run.
+        memories is test 3.
       </>
     ),
     stat: `${ret.mean}%`,
@@ -239,6 +317,37 @@ export const STEPS: Step[] = [
     visual: <RetentionBars />,
     href: "#/beyond/fix",
     open: "Open test 2",
+  },
+  {
+    key: "deltaN",
+    short: "δ/N",
+    run: "Beyond the paper · test 3",
+    title: "Scale inhibition down as memories arrive.",
+    tried: (
+      <>
+        {CS.inject.old} CIFAR-100 images from step 0, {CS.inject.new} more at step {CS.inject.at.toLocaleString("en")}, with test 2's γ and
+        δ from run C. New memories start at 1 or at the mean, and δ is fixed or multiplied by N<sub>old</sub>/N, halving it.
+      </>
+    ),
+    found: (
+      <>
+        δ/N keeps {pct(keptScaled)} of the old activation, against {pct(keptFixed)}. Starting at the mean changes nothing this late. All{" "}
+        {CS.inject.old + CS.inject.new} memories stay above {CS.line} in every arm.
+      </>
+    ),
+    why: (
+      <>
+        Halving δ keeps δN where it was before the new memories came. Worked out, that raises the total by (1 + δN)/(1 + δN/2) ={" "}
+        {SCALING[3].predicted.toFixed(3)} at N = 200; measured {SCALING[3].measured.toFixed(3)}, and within{" "}
+        {(worstGainGap * 100).toFixed(2)}% from N = 50 to 200.
+      </>
+    ),
+    stat: pct(keptScaled),
+    statSub: `of old activation kept, from ${pct(keptFixed)}`,
+    holds: true,
+    visual: <DeltaNBars />,
+    href: "#/beyond/delta-n",
+    open: "Open test 3",
   },
   {
     key: "bayes",
@@ -451,6 +560,20 @@ const SUMMARY: { step: string; href: string; did: ReactNode; result: ReactNode; 
     kind: "Fix",
   },
   {
+    step: "1,000 memories",
+    href: "#/paper/1000",
+    did: "The paper's δ, test 2's δ and δ/N on 1,000 images",
+    result: "0 of 1,000 with all three",
+    kind: "Limit: replay is shared by all",
+  },
+  {
+    step: "Step size and RK45",
+    href: "#/paper/steps",
+    did: "Test 2's best run, RK45 and five Euler steps",
+    result: `${euler.alive} of ${ps.n} at h = ${CS.h}; ${fewestEuler.alive} at h = ${fewestEuler.label}; ${rk45.alive} with RK45`,
+    kind: "Check: the count isn't robust, the order is",
+  },
+  {
     step: "New memories mid-run",
     href: "#/beyond",
     did: `Five more at step ${fg.inject_at}, at activation ${fg.new_memory_start_activation}`,
@@ -462,6 +585,13 @@ const SUMMARY: { step: string; href: string; did: ReactNode; result: ReactNode; 
     href: "#/beyond/fix",
     did: "New memories start at the mean, or warm up",
     result: `${ret.mean}% of old activation kept, against ${ret.raw}%`,
+    kind: "Beyond the paper",
+  },
+  {
+    step: "δ/N with 100 + 100",
+    href: "#/beyond/delta-n",
+    did: "δ halved when 100 new images join 100",
+    result: `${pct(keptScaled)} of old activation kept, against ${pct(keptFixed)}`,
     kind: "Beyond the paper",
   },
   {
@@ -513,15 +643,15 @@ export function JourneyChapter({ num }: { num: number }) {
         label="Research journey"
         num={num}
         headline="What I tried, what broke, and what fixed it."
-        lead="Eight steps, one run each. Each says what was tried, what happened and why, with that run's recorded numbers. The model above is where it starts."
+        lead="Eleven steps, in order. Each says what was tried, what happened and why, with that test's recorded numbers. The model above is where it starts."
       />
       {narrow ? <JourneyList /> : <JourneyScrolly />}
       <Section
         id="journey-summary"
         label="In one table"
         num={num + 1}
-        headline="Two gaps, two fixes, two new questions."
-        lead="The paper's equations hold on real I-JEPA embeddings once replay uses unit-length embeddings and inhibition is turned down for 200 memories. Beyond the paper, new memories can join mid-run without any old photo dropping below 0.001, and a confidence counted against the average replay separates memories by their share of replay, not by how fast they decay."
+        headline="Two gaps, two fixes, one limit, and new questions."
+        lead="The paper's equations hold on real I-JEPA embeddings once replay uses unit-length embeddings and inhibition is turned down for 200 memories, though at 200 the average memory sits on the 0.001 line, so how many count as alive depends on the solver's step. At 1,000 memories none stay with any δ tried: replay is shared by every memory, and worked out from the equation, about 200 fit at these settings. Beyond the paper, new memories can join mid-run without any old memory dropping below 0.001, scaling δ down as they arrive keeps more of the old activation, and a confidence counted against the average replay separates memories by their share of replay, not by how fast they decay."
       >
         <div className="grid">
           <div className="indent stack">

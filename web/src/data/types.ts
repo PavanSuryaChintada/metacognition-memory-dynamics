@@ -247,3 +247,33 @@ export type BayesRelative = {
   most_confident_top5: (ClassRow & { activation: number; confidence: number; effective: number })[];
   least_confident_top5: (ClassRow & { activation: number; confidence: number; effective: number })[];
 };
+
+type Kept = { retention: number; old_alive: number };
+type InjectionArm = Kept & { new_alive: number; old_eq: number; new_eq: number };
+type Survival = { alive: number; rho: number | null };
+
+/**
+ * Shape of results/experiments_4_5_6_results.json, as notebooks/colab/4,5,6/4,5,6.ipynb wrote it.
+ * The notebook's experiment 4 is new memories test 3, 5 is run C test 3 and 6 is run C test 4.
+ * rho is Spearman's ρ of decay rate against final activation, so it is negative when slow-decaying
+ * memories end higher; null where the file has NaN.
+ */
+export type ScaleChecks = {
+  experiment_4: {
+    configs: Record<"Original" | "Mean Init" | "δ/N Scaling" | "δ/N + Mean Init", InjectionArm>;
+    scaling: Record<"50" | "100" | "150" | "200", { fixed: Kept; scaled: Kept }>;
+  };
+  experiment_5: {
+    paper: Survival;
+    tuned: Survival;
+    scaled: Survival;
+    cosine_vs_N: Record<"200" | "500" | "1000", number>;
+  };
+  experiment_6: {
+    euler: Survival & { max: number };
+    rk45: Survival & { max: number; nfev: number };
+    rmse: number;
+    max_diff: number;
+    dt_sensitivity: Record<"0.1" | "0.05" | "0.01" | "0.005" | "0.001", Survival>;
+  };
+};

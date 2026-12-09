@@ -7,6 +7,9 @@ import { Tex } from "../components/Tex";
 import { N } from "../components/ui";
 import { SurvivorGrid } from "../components/SurvivorGrid";
 import { PaperTunedView } from "./PaperTuned";
+import { Test3View, Test4View } from "./PaperChecks";
+import { ScaleBars, StepBars } from "../components/Bars";
+import { CS, euler, n0, rho, rhoRange6, rk45, SETTINGS5 } from "../data/checks";
 
 const ps = paperScale.setup;
 const cos = paperScale.cosine_off_diagonal;
@@ -33,8 +36,8 @@ const totalAt3000 = paperScale.mean_activation * ps.n;
 const shareSpread = Math.exp(ps.beta * totalAt3000) - 1;
 const lineShare = paperScale.max_activation / ps.alive_threshold;
 
-/** Run C: the paper's N and T with 200 real images and normalised replay, in two tests. */
-export function RunPaperScale({ view }: { view: 1 | 2 }) {
+/** Run C: the paper's N and T with 200 real images and normalised replay, in four tests. */
+export function RunPaperScale({ view }: { view: 1 | 2 | 3 | 4 }) {
   return (
     <>
       <RunIntro
@@ -52,15 +55,19 @@ export function RunPaperScale({ view }: { view: 1 | 2 }) {
               Inhibition takes <N>δ</N> times the total activation off every memory, so with {ps.n} memories the total loses{" "}
               <N>δ</N>N times itself per unit of time. Test 1 uses the paper's <N>δ</N> = {ps.delta}: that is{" "}
               {Math.round(inhibitionPerUnit)}, against decay of 0.5 to 1.5, and none of the {ps.n} stays above {ps.alive_threshold}. Test 2
-              sweeps <N>γ</N> and <N>δ</N> to find where they do. Pick one.
+              sweeps <N>γ</N> and <N>δ</N> to find where they do.
+            </p>
+            <p>
+              Test 3 takes test 2's best values to {n0(CS.big)} images. Test 4 solves test 2's best run again with a second solver and
+              other step sizes, to see whether its count holds. Pick one.
             </p>
           </>
         }
         formula={String.raw`F(a) = \mathrm{softmax}\big(\beta\, \hat X^\top \hat X a\big)`}
-        formulaNote="The same normalised replay as run B. What changes is the scale: 200 memories for 3,000 steps."
+        formulaNote="The same normalised replay as run B. What changes is the scale: 200 memories for 3,000 steps, and 1,000 in test 3."
       />
       <PaperTestCards view={view} />
-      {view === 1 ? <Test1View /> : <PaperTunedView />}
+      {view === 1 ? <Test1View /> : view === 2 ? <PaperTunedView /> : view === 3 ? <Test3View /> : <Test4View />}
     </>
   );
 }
@@ -68,7 +75,7 @@ export function RunPaperScale({ view }: { view: 1 | 2 }) {
 const lowDelta = Math.min(...paperTuned.setup.deltas);
 const bestTuned = paperTuned.best_printed;
 
-function PaperTestCards({ view }: { view: 1 | 2 }) {
+function PaperTestCards({ view }: { view: 1 | 2 | 3 | 4 }) {
   return (
     <section className="section" id="paper-tests">
       <div className="wrap">
@@ -118,6 +125,58 @@ function PaperTestCards({ view }: { view: 1 | 2 }) {
                 <dt>Lowest memory</dt>
                 <dd>
                   {bestTuned.min_alive.toFixed(6)} <span className="dd-sub">the line is {ps.alive_threshold}</span>
+                </dd>
+              </div>
+            </dl>
+          </a>
+          <a className={`run-card experiment-card${view === 3 ? " on" : ""}`} href="#/paper/1000" aria-current={view === 3 ? "page" : undefined}>
+            <div className="run-card-head">
+              <span className="label">Test 3</span>
+              {view === 3 && <span className="tag new">Showing</span>}
+            </div>
+            <h2 className="run-title">1,000 memories</h2>
+            <p className="run-desc">
+              The first {n0(CS.big)} CIFAR-100 test images with the paper's δ, test 2's δ = {CS.delta}, and δ scaled to N. None stays above
+              the line: replay's budget is spread over too many memories.
+            </p>
+            <ScaleBars />
+            <dl className="run-stats">
+              <div>
+                <dt>Memories left</dt>
+                <dd>
+                  0 of {n0(CS.big)} <span className="dd-sub">with every setting</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Order by decay</dt>
+                <dd>
+                  ρ = {rho(SETTINGS5[1].r.rho)} <span className="dd-sub">δ = {CS.delta} and δ/N</span>
+                </dd>
+              </div>
+            </dl>
+          </a>
+          <a className={`run-card experiment-card${view === 4 ? " on" : ""}`} href="#/paper/steps" aria-current={view === 4 ? "page" : undefined}>
+            <div className="run-card-head">
+              <span className="label">Test 4</span>
+              {view === 4 && <span className="tag new">Showing</span>}
+            </div>
+            <h2 className="run-title">Euler against RK45</h2>
+            <p className="run-desc">
+              Test 2's best run again, with an adaptive solver and five Euler step sizes. How many memories count as alive changes; their
+              order doesn't.
+            </p>
+            <StepBars />
+            <dl className="run-stats">
+              <div>
+                <dt>Memories left</dt>
+                <dd>
+                  {euler.alive} → {rk45.alive} <span className="dd-sub">Euler h = {CS.h} → RK45</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Order by decay</dt>
+                <dd>
+                  ρ {rhoRange6[0].toFixed(3)} to {rhoRange6[1].toFixed(3)} <span className="dd-sub">in every run</span>
                 </dd>
               </div>
             </dl>

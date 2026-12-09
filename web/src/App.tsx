@@ -22,11 +22,11 @@ export function App() {
         {route === "unnormalised" ? (
           <RunUnnormalised />
         ) : isRunC(route) ? (
-          <RunPaperScale view={route === "paper-tuned" ? 2 : 1} />
+          <RunPaperScale view={route === "paper-tuned" ? 2 : route === "paper-1000" ? 3 : route === "paper-steps" ? 4 : 1} />
         ) : isRunB(route) ? (
           <RunNormalised view={route === "normalised-10" ? 10 : 4} />
         ) : isBeyond(route) ? (
-          <RunBeyond test={route === "beyond-fix" ? 2 : 1} />
+          <RunBeyond test={route === "beyond-fix" ? 2 : route === "beyond-delta-n" ? 3 : 1} />
         ) : isBayes(route) ? (
           <RunBayes test={route === "bayes-relative" ? 3 : route === "bayes-200" ? 2 : 1} />
         ) : (

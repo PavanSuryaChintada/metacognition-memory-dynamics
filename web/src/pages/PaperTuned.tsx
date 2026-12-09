@@ -3,6 +3,7 @@ import { file } from "../data/derived";
 import { Card, Section } from "../components/Layout";
 import { SurvivorGrid } from "../components/SurvivorGrid";
 import { N } from "../components/ui";
+import { fewestEuler, rk45 } from "../data/checks";
 
 const pt = paperTuned.setup;
 const best = paperTuned.best_printed;
@@ -157,6 +158,12 @@ function EdgeSection({ num }: { num: number }) {
             <li>
               <b>{best.alive} of {pt.n} is this run's count at step {pt.steps.toLocaleString("en")}.</b> At that step the average happened to
               be {pctAbove(best.mean_alive)} above the line. A few replay events either way could have moved every memory under it.
+            </li>
+            <li>
+              <b>
+                <a href="#/paper/steps">Test 4</a> checks it.
+              </b>{" "}
+              The same run with Euler's step at h = {fewestEuler.label} keeps {fewestEuler.alive} of {pt.n}; with the RK45 solver, {rk45.alive}.
             </li>
           </ul>
         </div>
@@ -359,7 +366,11 @@ function TunedFindingsSection({ num }: { num: number }) {
           <div data-reveal>
             <div className="label">Doesn't show</div>
             <ul className="points">
-              <li>That {best.alive} of {pt.n} holds over time: their average sits on the line, and this is one step of one run.</li>
+              <li>
+                That {best.alive} of {pt.n} holds: their average sits on the line, and this is one step of one run. Test 4 finds the count
+                changes with the solver's step.
+              </li>
+              <li>That the same values work for more memories: test 3 keeps none of 1,000.</li>
               <li>That the embeddings' similarity is the reason: the total doesn't depend on the embeddings, and inhibition grows with N.</li>
               <li>
                 That γ needs lowering. The notebook's closing text says γ and δ both need cutting about 10 to 20 times; the sweep shows δ
@@ -395,6 +406,9 @@ function TunedCodeSection({ num }: { num: number }) {
             </a>
             <a className="btn btn-text" href="#/paper">
               <span aria-hidden="true">←</span> Test 1
+            </a>
+            <a className="btn btn-text" href="#/paper/1000">
+              Next: test 3, 1,000 memories <span aria-hidden="true">→</span>
             </a>
           </div>
         </div>

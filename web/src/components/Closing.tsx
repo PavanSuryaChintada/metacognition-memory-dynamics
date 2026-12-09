@@ -34,9 +34,9 @@ export function Closing() {
       <div className="wrap">
         <Statement />
         <p className="sub">
-          Everything here comes from eleven recorded Colab notebooks: the original notebook, the replay-tracking run, the
-          raw-versus-normalised comparisons with 4 and 10 memories, two at the paper's scale, two adding memories mid-run, and three
-          of Bayesian confidence.
+          Everything here comes from twelve recorded Colab notebooks: the original notebook, the replay-tracking run, the
+          raw-versus-normalised comparisons with 4 and 10 memories, two at the paper's scale, two adding memories mid-run, three of
+          Bayesian confidence, and one that runs three more tests: δ/N with new memories, 1,000 memories, and a second solver.
         </p>
 
         <div className="footer-cols">
@@ -101,6 +101,9 @@ export function Closing() {
               </li>
               <li>
                 <a href={NOTEBOOKS.paperTuned}>Run C, γ and δ sweep</a>
+              </li>
+              <li>
+                <a href={NOTEBOOKS.scaleChecks}>Run C tests 3 and 4, new memories test 3</a>
               </li>
               <li>
                 <a href={NOTEBOOKS.bayesFour}>Confidence, test 1</a>

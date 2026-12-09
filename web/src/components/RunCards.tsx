@@ -6,6 +6,7 @@ import { RetentionBars } from "../pages/BeyondPaper";
 import { ConfidenceRanges, neg } from "../pages/RunBayes";
 import { Tex } from "./Tex";
 import { d } from "./ui";
+import { keptFixed, keptScaled } from "../data/checks";
 
 const SCALE = 0.15; // shared bar scale, so the two cards compare directly
 
@@ -105,7 +106,7 @@ export function RunCards() {
       <a className="run-card rise" style={d(6)} href="#/paper">
         <div className="run-card-head">
           <span className="label">Run C</span>
-          <span className="tag note">N = {paperScale.setup.n}</span>
+          <span className="tag note">4 tests</span>
         </div>
         <h2 className="run-title">Paper scale</h2>
         <div className="run-formula">
@@ -113,7 +114,8 @@ export function RunCards() {
         </div>
         <p className="run-desc">
           Run B's replay at the paper's size: {paperScale.setup.n} CIFAR-100 images through I-JEPA for {paperScale.setup.steps.toLocaleString("en")}{" "}
-          steps. With the paper's δ none stays above {paperScale.setup.alive_threshold}; a sweep of γ and δ finds where they do.
+          steps. With the paper's δ none stays above {paperScale.setup.alive_threshold}; a sweep of γ and δ finds where they do. That count
+          changes with the solver's step, and with 1,000 images none stay.
         </p>
         <SurvivorGrid />
         <dl className="run-stats">
@@ -127,9 +129,9 @@ export function RunCards() {
             </dd>
           </div>
           <div>
-            <dt>Order by decay</dt>
+            <dt>With 1,000 images</dt>
             <dd>
-              ρ ≈ 0.99 <span className="dd-sub">in every run</span>
+              0 of 1,000 <span className="dd-sub">with every δ tried</span>
             </dd>
           </div>
         </dl>
@@ -140,7 +142,7 @@ export function RunCards() {
       <a className="run-card rise" style={d(7)} href="#/beyond">
         <div className="run-card-head">
           <span className="label">Beyond the paper</span>
-          <span className="tag note">2 tests</span>
+          <span className="tag note">3 tests</span>
         </div>
         <h2 className="run-title">New memories mid-run</h2>
         <div className="run-formula">
@@ -148,7 +150,8 @@ export function RunCards() {
         </div>
         <p className="run-desc">
           Five memories at step 0, five more added at step {forgetting.setup.inject_at}, with run B's replay. Test 1 adds them at full
-          strength; test 2 compares gentler ways of adding them.
+          strength; test 2 compares gentler ways of adding them; test 3 repeats it with 100 + 100 CIFAR-100 images and scales δ down as
+          memories are added.
         </p>
         <RetentionBars />
         <dl className="run-stats">
@@ -160,9 +163,9 @@ export function RunCards() {
             </dd>
           </div>
           <div>
-            <dt>Old memories left</dt>
+            <dt>With 100 + 100 images</dt>
             <dd>
-              {fixes.survivors.raw.old} of 5 <span className="dd-sub">with a photo in every slot</span>
+              {keptFixed.toFixed(1)}% → {keptScaled.toFixed(1)}% <span className="dd-sub">kept, fixed δ → δ/N</span>
             </dd>
           </div>
         </dl>

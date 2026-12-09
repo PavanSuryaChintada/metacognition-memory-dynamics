@@ -40,9 +40,9 @@ function Hero() {
         <p className="hero-sub rise" style={d(2)}>
           Ghosh, Jaiswal and Gupta model memory as activations that decay, spread across a similarity graph, and get reinforced by
           replay. Their experiments use random vectors. Here the same equations run on I-JEPA embeddings of real photographs,
-          twice, with one difference in how replay scores the memories, and once more at the paper's own scale. Beyond the paper, two tests
-          add new memories partway through a run, and three give every memory a confidence, updated by Bayes' rule from how much it is
-          replayed.
+          twice, with one difference in how replay scores the memories, then at the paper's own scale, at five times it, and with a second
+          solver. Beyond the paper, three tests add new memories partway through a run, and three give every memory a confidence, updated
+          by Bayes' rule from how much it is replayed.
         </p>
         <div className="actions rise" style={d(3)}>
           <a className="btn btn-primary" href="#runs">
@@ -96,7 +96,8 @@ function ModelChapter() {
               <p>
                 The code steps forward with Euler's method, <Tex>{"a \\leftarrow \\max(0,\\, a + h\\,\\dot a)"}</Tex> with h = 0.01,
                 as in the paper's equation (5), plus a floor at zero. The two runs differ only in the replay scores inside{" "}
-                <Tex>{"F(a)"}</Tex>: raw embeddings in run A, embeddings scaled to length 1 in run B.
+                <Tex>{"F(a)"}</Tex>: raw embeddings in run A, embeddings scaled to length 1 in run B. Run C's test 4 checks the stepping
+                against an adaptive solver, RK45.
               </p>
             </div>
           </div>
@@ -185,8 +186,16 @@ function PaperSection() {
                     <td>Memories N</td>
                     <td data-label="Paper">200</td>
                     <td data-label="These runs">
-                      {recorded.memories.length}; {ten.memories.length} in the second run B experiment; 200 in run C and in Bayesian
-                      confidence tests 2 and 3
+                      {recorded.memories.length}; {ten.memories.length} in the second run B experiment; 200 in run C, in new-memories test 3
+                      (100 + 100) and in Bayesian confidence tests 2 and 3; 1,000 in run C test 3
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Training</td>
+                    <td colSpan={2}>
+                      None in these runs. I-JEPA is used as released, frozen, only to encode each image once. The memory model has no
+                      learned weights: it is the paper's equation stepped forward in time, with its parameters set by hand or by run C's
+                      sweep.
                     </td>
                   </tr>
                   <tr>
@@ -215,7 +224,7 @@ function PaperSection() {
                     <td>Run length and seeds</td>
                     <td data-label="Paper">3,000 steps, averaged over 10 seeds</td>
                     <td data-label="These runs">
-                      {recorded.steps} steps (3,000 in run C), one seed ({recorded.seed})
+                      {recorded.steps} steps (3,000 at 200 memories and more), one seed ({recorded.seed})
                     </td>
                   </tr>
                 </tbody>
@@ -236,7 +245,7 @@ function PaperSection() {
           </p>
           <cite className="muted">
             Ghosh, Jaiswal and Gupta, Limitations and Future Directions. These runs are a small first step at that: one image model,
-            four photos, one seed.
+            up to 1,000 images, one seed.
           </cite>
         </blockquote>
       </div>
@@ -312,6 +321,12 @@ const NOTEBOOK_ROWS: { path: string; href: string; what: string; output?: string
     output: "results/bayesian_200_fixed_output.txt",
   },
   {
+    path: "colab/4,5,6/4,5,6.ipynb",
+    href: NOTEBOOKS.scaleChecks,
+    what: "Three tests in one notebook: new memories test 3 (δ/N with 100 + 100 CIFAR-100 images), run C test 3 (1,000 images) and run C test 4 (Euler against RK45, five step sizes). The file was saved without its output; the printed output is copied from the Colab run, and the numbers it wrote are in results/experiments_4_5_6_results.json.",
+    output: "results/experiments_4_5_6_output.txt",
+  },
+  {
     path: "colab/_facebook_ijepa_vith14_1k.ipynb",
     href: NOTEBOOKS.ijepaSample,
     what: "Encoder check: loads I-JEPA and prints the cosine similarity of a dog photo with a cat (0.3244) and with another dog (0.3804).",
@@ -334,7 +349,7 @@ function ReproduceSection() {
       label="Notebooks"
       num={7}
       headline="Every Colab run, as it ran."
-      lead="Each notebook is on GitHub with its code, printed output and figures exactly as they ran in Colab. The printed output of each run used on this site is also kept word for word in results/."
+      lead="Each notebook is on GitHub with its code, and all but 4,5,6.ipynb with their printed output and figures exactly as they ran in Colab. The printed output of each run used on this site is also kept word for word in results/."
     >
       <div className="grid">
         <div className="indent stack">

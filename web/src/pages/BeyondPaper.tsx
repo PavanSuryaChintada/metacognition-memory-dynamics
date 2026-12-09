@@ -3,27 +3,30 @@ import { file } from "../data/derived";
 import { Card, Section } from "../components/Layout";
 import { Tex } from "../components/Tex";
 import { N } from "../components/ui";
+import { DeltaNBars } from "../components/Bars";
+import { CS, keptFixed, keptScaled, n0, pct } from "../data/checks";
+import { DeltaNView } from "./BeyondDeltaN";
 
 /** Lower-case a memory name mid-sentence, keeping "French" capitalised. */
 const lc = (name: string) => (name.startsWith("French") ? name : name.toLowerCase());
 
-/** Tests beyond the paper: two cards, one per test, and the chosen test's sections below. */
-export function BeyondView({ test }: { test: 1 | 2 }) {
+/** Tests beyond the paper: three cards, one per test, and the chosen test's sections below. */
+export function BeyondView({ test }: { test: 1 | 2 | 3 }) {
   return (
     <>
       <BeyondTestCards test={test} />
-      {test === 1 ? <Test1View /> : <Test2View />}
+      {test === 1 ? <Test1View /> : test === 2 ? <Test2View /> : <DeltaNView />}
     </>
   );
 }
 
 const fixRet = fixes.retention_pct_printed;
 
-function BeyondTestCards({ test }: { test: 1 | 2 }) {
+function BeyondTestCards({ test }: { test: 1 | 2 | 3 }) {
   return (
     <section className="section" id="beyond-tests">
       <div className="wrap">
-        <div className="run-cards beyond-cards">
+        <div className="run-cards beyond-cards cards-3">
           <a className={`run-card experiment-card${test === 1 ? " on" : ""}`} href="#/beyond" aria-current={test === 1 ? "page" : undefined}>
             <div className="run-card-head">
               <span className="label">Test 1</span>
@@ -73,6 +76,32 @@ function BeyondTestCards({ test }: { test: 1 | 2 }) {
                 <dt>Old memories left</dt>
                 <dd>
                   {fixes.survivors.raw.old} of 5 <span className="dd-sub">in every arm</span>
+                </dd>
+              </div>
+            </dl>
+          </a>
+          <a className={`run-card experiment-card${test === 3 ? " on" : ""}`} href="#/beyond/delta-n" aria-current={test === 3 ? "page" : undefined}>
+            <div className="run-card-head">
+              <span className="label">Test 3</span>
+              {test === 3 && <span className="tag new">Showing</span>}
+            </div>
+            <h2 className="run-title">δ/N with 100 + 100 memories</h2>
+            <p className="run-desc">
+              Run C's images: 100 from step 0, 100 more at step {n0(CS.inject.at)}. New memories start at 1 or at the mean, with δ fixed or
+              scaled down as memories are added.
+            </p>
+            <DeltaNBars />
+            <dl className="run-stats">
+              <div>
+                <dt>Old activation kept</dt>
+                <dd>
+                  {pct(keptFixed)} → {pct(keptScaled)} <span className="dd-sub">fixed δ → δ/N</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Memories left</dt>
+                <dd>
+                  200 of 200 <span className="dd-sub">in every arm</span>
                 </dd>
               </div>
             </dl>
@@ -925,9 +954,9 @@ function StillGoesSection({ num }: { num: number }) {
               keeps {fixRet.raw}%, inside that range. So the loss that remains in the gentler arms is no bigger than ordinary decay.
             </li>
             <li>
-              <b>Not tested.</b> A run with no new memories, which would show how much of the drop the new memories cause. Scaling{" "}
-              <N>δ</N> with the number of memories (<N>δ</N>/N), an idea for keeping inhibition per memory the same as N grows. Boosting
-              the old memories' replay after new ones arrive. Other seeds.
+              <b>Not tested here.</b> A run with no new memories, which would show how much of the drop the new memories cause. Boosting
+              the old memories' replay after new ones arrive. Other seeds. Scaling <N>δ</N> with the number of memories (<N>δ</N>/N) is{" "}
+              <a href="#/beyond/delta-n">test 3</a>, with 100 + 100 CIFAR-100 images.
             </li>
           </ul>
         </div>
@@ -991,7 +1020,10 @@ function FixFindingsSection({ num }: { num: number }) {
             <ul className="points">
               <li>How much of the old memories' drop the new memories cause: no arm leaves them out.</li>
               <li>That the remaining drop is a capacity limit. It is within what decay alone would do.</li>
-              <li>Whether <N>δ</N>/N scaling or extra replay for old memories helps: neither was run.</li>
+              <li>
+                Whether extra replay for old memories helps: not run. <N>δ</N>/N scaling is test 3, on CIFAR-100 images rather than these
+                photos.
+              </li>
               <li>Anything statistical: one seed.</li>
             </ul>
           </div>
@@ -1024,6 +1056,9 @@ function FixCodeSection({ num }: { num: number }) {
             </a>
             <a className="btn btn-text" href="#/beyond">
               <span aria-hidden="true">←</span> Test 1
+            </a>
+            <a className="btn btn-text" href="#/beyond/delta-n">
+              Next: test 3, δ/N with 100 + 100 memories <span aria-hidden="true">→</span>
             </a>
           </div>
         </div>

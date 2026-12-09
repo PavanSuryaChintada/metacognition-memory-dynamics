@@ -1929,6 +1929,9 @@ tr.win td {
   font-weight: 560;
   font-variant-numeric: tabular-nums;
 }
+.ret-bars-wide li {
+  grid-template-columns: 112px minmax(0, 1fr) 74px;
+}
 /* Bayesian confidence: final confidence ranges, the wide home card, three test cards */
 .conf-ranges {
   list-style: none;
@@ -2029,7 +2032,8 @@ tr.win td {
   min-width: 0;
   height: 100%;
 }
-.run-cards.bayes-cards {
+.run-cards.bayes-cards,
+.run-cards.cards-3 {
   margin-top: 0;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -2042,7 +2046,8 @@ tr.group-row td {
   color: var(--muted);
 }
 @media (max-width: 1080px) {
-  .run-cards.bayes-cards {
+  .run-cards.bayes-cards,
+  .run-cards.cards-3 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
